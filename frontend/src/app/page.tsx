@@ -32,7 +32,7 @@ export default function JcbPortal() {
   const API_URL =
     typeof window !== "undefined" && window.location.hostname === "localhost"
       ? ["http://127.0.0.1", "8000"].join(":")
-      : "";
+      : "https://jcb-backend-yzou.onrender.com";
 
   useEffect(() => {
     if (typeof window !== "undefined") {
