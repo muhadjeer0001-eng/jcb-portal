@@ -1,0 +1,238 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Search, ShoppingCart, Upload, FileSpreadsheet, Plus, CheckCircle2, Trophy } from "lucide-react";
+import BannerSlider from "./BannerSlider";
+import CartDrawer, { CartItem } from "./CartDrawer";
+import JcbQuiz from "./JcbQuiz";
+import FastPriceTab from "./FastPriceTab";
+
+interface Part {
+  id: number;
+  article_raw: string;
+  article_clean: string;
+  cross_raw: string;
+  name: string;
+  price: number;
+}
+
+export default function JcbPortal() {
+  const [tab, setTab] = useState<"catalog" | "fastprice" | "quiz" | "admin">("catalog");
+  const [discountUnlocked, setDiscountUnlocked] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [query, setQuery] = useState("");
+  const [parts, setParts] = useState<Part[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [adminPass, setAdminPass] = useState("");
+  const [uploadStatus, setUploadStatus] = useState("");
+
+  const API_URL =
+    typeof window !== "undefined" && window.location.hostname === "localhost"
+      ? ["http://127.0.0.1", "8000"].join(":")
+      : "";
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("admin") === "1") setIsAdminMode(true);
+    }
+  }, []);
+
+  const fetchParts = async (searchStr: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/parts?q=${encodeURIComponent(searchStr)}`);
+      const data = await res.json();
+      setParts(data);
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchParts("");
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchParts(query);
+  };
+
+  const addToCart = (part: Part, qty: number = 1) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === part.id);
+      if (existing) {
+        return prev.map((item) => (item.id === part.id ? { ...item, qty: item.qty + qty } : item));
+      }
+      return [...prev, { ...part, qty }];
+    });
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0]) return;
+    const formData = new FormData();
+    formData.append("password", adminPass);
+    formData.append("file", e.target.files[0]);
+    setUploadStatus("Загрузка прайса...");
+    const res = await fetch(`${API_URL}/api/upload`, { method: "POST", body: formData });
+    if (!res.ok) {
+      setUploadStatus("Ошибка: неверный пароль!");
+      return;
+    }
+    const data = await res.json();
+    setUploadStatus(`Готово! Обновлено позиций: ${data.loaded}`);
+    fetchParts("");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
+      <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:h-14 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 cursor-pointer" onClick={() => setTab("catalog")}>
+            <div className="bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded text-base tracking-tight shadow-xs">JCB</div>
+            <span className="font-bold text-sm sm:text-base tracking-wide text-slate-900">PARTS PORTAL</span>
+          </div>
+
+          <button onClick={() => setCartOpen(true)} className="sm:order-3 relative bg-slate-100 hover:bg-amber-400 text-slate-800 hover:text-slate-950 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-semibold transition">
+            <ShoppingCart className="w-4 h-4 text-amber-500" />
+            <span>Корзина</span>
+            {cart.length > 0 && (
+              <span className="bg-amber-400 text-slate-950 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                {cart.reduce((s, i) => s + i.qty, 0)}
+              </span>
+            )}
+          </button>
+
+          <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1.5 overflow-x-auto pt-1 sm:pt-0">
+            <button onClick={() => setTab("catalog")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+              Каталог и поиск
+            </button>
+            <button onClick={() => setTab("fastprice")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "fastprice" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+              <FileSpreadsheet className="w-4 h-4" /> Fast Price
+            </button>
+            <button onClick={() => setTab("quiz")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+              <Trophy className="w-4 h-4 text-amber-500" /> Викторина −100 ₽
+            </button>
+            {isAdminMode && (
+              <button onClick={() => setTab("admin")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+                <Upload className="w-4 h-4" /> Обновить прайс
+              </button>
+            )}
+          </nav>
+        </div>
+      </header>
+      <div className="pt-3 sm:pt-4">
+        {tab === "catalog" && (
+          <div>
+            <div className="max-w-5xl mx-auto px-3 sm:px-4 mb-3 sm:mb-4">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                <div className="p-3.5 sm:p-5">
+                  <h1 className="text-base sm:text-xl font-bold text-slate-900 mb-1">Поиск запчастей JCB по артикулу, кроссу или названию</h1>
+                  <p className="text-slate-500 text-xs sm:text-sm mb-3">Поддерживается поиск без учёта слешей и тире (например: 320/08657 или 32008657)</p>
+                  <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Введите артикул, замену или название..." className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20" />
+                    </div>
+                    <button type="submit" className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-2 rounded-xl text-sm transition shadow-xs">Найти</button>
+                  </form>
+                </div>
+
+                <BannerSlider />
+              </div>
+            </div>
+
+            <div className="max-w-5xl mx-auto px-3 sm:px-4 pb-8">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
+                <table className="w-full text-left border-collapse min-w-[640px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-xs uppercase">
+                      <th className="py-2.5 px-3 sm:px-4">Артикул</th>
+                      <th className="py-2.5 px-3 sm:px-4">Наименование</th>
+                      <th className="py-2.5 px-3 sm:px-4">Заменяющие артикулы</th>
+                      <th className="py-2.5 px-3 sm:px-4 text-right">Цена</th>
+                      <th className="py-2.5 px-3 sm:px-4 text-right">Действие</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                    {loading ? (
+                      <tr><td colSpan={5} className="py-8 text-center text-slate-400">Загрузка...</td></tr>
+                    ) : parts.length === 0 ? (
+                      <tr><td colSpan={5} className="py-8 text-center text-slate-400">Ничего не найдено</td></tr>
+                    ) : (
+                      parts.map((part) => (
+                        <tr key={part.id} className="hover:bg-amber-50/50 transition">
+                          <td className="py-2.5 px-3 sm:px-4 font-mono font-bold text-amber-600 whitespace-nowrap">{part.article_raw}</td>
+                          <td className="py-2.5 px-3 sm:px-4 font-medium text-slate-800">{part.name}</td>
+                          <td className="py-2.5 px-3 sm:px-4 text-xs text-slate-500 max-w-xs truncate" title={part.cross_raw}>{part.cross_raw || "—"}</td>
+                          <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-slate-900 whitespace-nowrap">{part.price.toLocaleString("ru-RU")} ₽</td>
+                          <td className="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap">
+                            <button onClick={() => addToCart(part)} className="bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition">
+                              <Plus className="w-3.5 h-3.5" /> В корзину
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "fastprice" && (
+          <FastPriceTab apiUrl={API_URL} onAddToCart={addToCart} />
+        )}
+
+        {tab === "quiz" && (
+          <JcbQuiz
+            discountUnlocked={discountUnlocked}
+            onUnlockDiscount={() => setDiscountUnlocked(true)}
+          />
+        )}
+
+        {tab === "admin" && isAdminMode && (
+          <div className="max-w-5xl mx-auto px-3 sm:px-4 pb-8">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl shadow-xs">
+              <h2 className="text-lg sm:text-xl font-bold mb-2">Загрузка нового прайс-листа (.xlsx)</h2>
+              <p className="text-slate-500 text-xs sm:text-sm mb-4">Колонки должны идти в порядке: Артикул | Заменяющие артикулы | Название | Цена.</p>
+              <input
+                type="password"
+                value={adminPass}
+                onChange={(e) => setAdminPass(e.target.value)}
+                placeholder="Введите пароль администратора..."
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm mb-4 focus:outline-none focus:border-amber-400"
+              />
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-amber-400 rounded-xl p-8 cursor-pointer transition">
+                <Upload className="w-8 h-8 text-amber-500 mb-2" />
+                <span className="font-medium text-sm text-center">Нажмите, чтобы выбрать файл Excel (.xlsx)</span>
+                <input type="file" accept=".xlsx" onChange={handleFileUpload} className="hidden" />
+              </label>
+              {uploadStatus && (
+                <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {uploadStatus}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        cart={cart}
+        onRemove={(id) => setCart(cart.filter((c) => c.id !== id))}
+        onClearCart={() => setCart([])}
+        apiUrl={API_URL}
+        discountUnlocked={discountUnlocked}
+      />
+    </div>
+  );
+}
