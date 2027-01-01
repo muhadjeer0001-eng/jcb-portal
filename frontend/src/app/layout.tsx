@@ -14,7 +14,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "JCB Parts Portal — Запчасти для спецтехники JCB",
-  description: "Поиск запчастей JCB по артикулу и аналогам, быстрая процентовка Fast Price",
+  description: "Поиск запчастей JCB по артикулу и аналогам, быстрая процентовка Fast Price и подбор в наличии",
+  openGraph: {
+    title: "JCB Parts Portal — Запчасти для спецтехники JCB",
+    description: "Поиск запчастей JCB по артикулу и аналогам, быстрая процентовка Fast Price",
+    images: ["/og-image.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
