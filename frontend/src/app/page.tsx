@@ -17,9 +17,9 @@ interface Part {
 }
 
 const BG_BANNERS = [
-  "/banners/banner1.png",
-  "/banners/banner2.png",
-  "/banners/banner3.png",
+  "/banners/banner1.jpg",
+  "/banners/banner2.jpg",
+  "/banners/banner3.jpg",
 ];
 
 export default function JcbPortal() {
