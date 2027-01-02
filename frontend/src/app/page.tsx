@@ -407,6 +407,7 @@ export default function JcbPortal() {
           discountUnlocked={discountUnlocked}
         />
               </div>
-    </AccessGate>
+                  </AccessGate>
   );
 }
+
