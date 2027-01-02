@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { Search, ShoppingCart, Upload, FileSpreadsheet, Plus, CheckCircle2, Trophy, Phone, Mail } from "lucide-react";
-import BannerSlider from "./BannerSlider";
 import CartDrawer, { CartItem } from "./CartDrawer";
 import JcbQuiz from "./JcbQuiz";
 import FastPriceTab from "./FastPriceTab";
@@ -17,6 +16,12 @@ interface Part {
   price: number;
 }
 
+const BG_BANNERS = [
+  "/banners/banner1.png",
+  "/banners/banner2.png",
+  "/banners/banner3.png",
+];
+
 export default function JcbPortal() {
   const [tab, setTab] = useState<"catalog" | "fastprice" | "quiz" | "admin">("catalog");
   const [discountUnlocked, setDiscountUnlocked] = useState(false);
@@ -24,6 +29,7 @@ export default function JcbPortal() {
   const [query, setQuery] = useState("");
   const [parts, setParts] = useState<Part[]>([]);
   const [loading, setLoading] = useState(false);
+  const [bgIndex, setBgIndex] = useState(0);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -36,10 +42,10 @@ export default function JcbPortal() {
       : "https://jcb-backend-yzou" + ".onrender.com";
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("admin") === "1") setIsAdminMode(true);
-    }
+    const timer = setInterval(() => {
+      setBgIndex((prev) => (prev + 1) % BG_BANNERS.length);
+    }, 5000);
+    return () => clearInterval(timer);
   }, []);
 
   const fetchParts = async (searchStr: string) => {
@@ -60,7 +66,6 @@ export default function JcbPortal() {
     }, 300);
     return () => clearTimeout(timer);
   }, [query]);
-
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,24 +103,24 @@ export default function JcbPortal() {
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
         <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-20">
           <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:h-16 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 sm:gap-2.5 cursor-pointer" onClick={() => setTab("catalog")}>
+            <div className="flex items-center gap-2 cursor-pointer" onClick={() => setTab("catalog")}>
               <div className="bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded text-base tracking-tight shadow-xs">JCB</div>
               <span className="font-bold text-sm sm:text-base tracking-wide text-slate-900">PARTS PORTAL</span>
             </div>
 
-            <div className="sm:order-3 flex items-center gap-3 sm:gap-4">
+            <div className="sm:order-3 flex items-center gap-3">
               <div className="hidden md:flex flex-col items-end text-xs leading-tight">
-                <a href="tel:+79028656719" className="font-bold text-slate-900 hover:text-amber-600 flex items-center gap-1.5 transition">
+                <a href="tel:+79028656719" className="font-bold text-slate-900 hover:text-amber-600 flex items-center gap-1 transition">
                   <Phone className="w-3.5 h-3.5 text-amber-500" />
                   +7 (902) 865-67-19
                 </a>
-                <a href="mailto:traktor-jcb@mail.ru" className="text-slate-500 hover:text-slate-800 flex items-center gap-1.5 transition mt-0.5">
+                <a href="mailto:traktor-jcb@mail.ru" className="text-slate-500 hover:text-slate-800 flex items-center gap-1 transition mt-0.5">
                   <Mail className="w-3 h-3 text-slate-400" />
                   traktor-jcb@mail.ru
                 </a>
               </div>
 
-              <button onClick={() => setCartOpen(true)} className="relative bg-slate-100 hover:bg-amber-400 text-slate-800 hover:text-slate-950 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-semibold transition">
+              <button onClick={() => setCartOpen(true)} className="relative bg-slate-100 hover:bg-amber-400 text-slate-800 hover:text-slate-950 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs sm:text-sm font-semibold transition">
                 <ShoppingCart className="w-4 h-4 text-amber-500" />
                 <span>Корзина</span>
                 {cart.length > 0 && (
@@ -137,43 +142,71 @@ export default function JcbPortal() {
               </a>
             </div>
 
-         <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1 overflow-x-auto pt-0.5 sm:pt-0">
-           <button onClick={() => setTab("catalog")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-             Каталог и поиск
-           </button>
-           <button onClick={() => setTab("fastprice")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "fastprice" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-             <FileSpreadsheet className="w-3.5 h-3.5" /> Fast Price
-           </button>
-           <button onClick={() => setTab("quiz")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-             <Trophy className="w-3.5 h-3.5 text-amber-500" /> Викторина −100 ₽
-           </button>
-           {isAdminMode && (
-             <button onClick={() => setTab("admin")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-               <Upload className="w-3.5 h-3.5" /> Обновить прайс
-             </button>
-           )}
-         </nav>
-
+            <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1 overflow-x-auto pt-0.5 sm:pt-0">
+              <button onClick={() => setTab("catalog")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+                Каталог и поиск
+              </button>
+              <button onClick={() => setTab("fastprice")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "fastprice" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Fast Price
+              </button>
+              <button onClick={() => setTab("quiz")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+                <Trophy className="w-3.5 h-3.5 text-amber-500" /> Викторина −100 ₽
+              </button>
+              {isAdminMode && (
+                <button onClick={() => setTab("admin")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+                  <Upload className="w-3.5 h-3.5" /> Обновить прайс
+                </button>
+              )}
+            </nav>
           </div>
         </header>
         <div className="pt-3 sm:pt-4">
           {tab === "catalog" && (
             <div>
               <div className="max-w-5xl mx-auto px-3 sm:px-4 mb-3 sm:mb-4">
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-                  <div className="p-3.5 sm:p-5">
-                    <h1 className="text-base sm:text-xl font-bold text-slate-900 mb-1">Поиск запчастей JCB по артикулу, кроссу или названию</h1>
-                    <p className="text-slate-500 text-xs sm:text-sm mb-3">Поддерживается поиск без учёта слешей и тире (например: 320/08657 или 32008657)</p>
+                <div
+                  className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900 bg-cover bg-center transition-all duration-700"
+                  style={{ backgroundImage: `url(${BG_BANNERS[bgIndex]})` }}
+                >
+                  <div className="bg-slate-950/60 backdrop-blur-[1px] p-5 sm:p-8">
+                    <h1 className="text-lg sm:text-2xl font-bold text-white mb-1.5">
+                      Поиск запчастей JCB по артикулу, кроссу или названию
+                    </h1>
+                    <p className="text-slate-200 text-xs sm:text-sm mb-4">
+                      Поддерживается поиск без учёта слешей и тире (например: 320/08657 или 32008657)
+                    </p>
                     <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
                       <div className="relative flex-1">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                        <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Введите артикул, замену или название..." className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20" />
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                        <input
+                          type="text"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          placeholder="Введите артикул, замену или название..."
+                          className="w-full bg-white/95 border border-white/20 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-400"
+                        />
                       </div>
-                      <button type="submit" className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-2 rounded-xl text-sm transition shadow-xs">Найти</button>
+                      <button
+                        type="submit"
+                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm transition shadow-sm"
+                      >
+                        Найти
+                      </button>
                     </form>
-                  </div>
 
-                  <BannerSlider />
+                    <div className="flex items-center gap-2 mt-4">
+                      {BG_BANNERS.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setBgIndex(idx)}
+                          className={`h-1.5 rounded-full transition-all ${
+                            bgIndex === idx ? "w-7 bg-amber-400" : "w-2 bg-white/50 hover:bg-white"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -255,7 +288,7 @@ export default function JcbPortal() {
           )}
         </div>
 
-                <footer className="max-w-5xl mx-auto px-3 sm:px-4 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <footer className="max-w-5xl mx-auto px-3 sm:px-4 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="font-semibold text-slate-700 mb-0.5">JCB PARTS PORTAL — Информационный справочник запчастей</div>
             <div>
@@ -280,4 +313,3 @@ export default function JcbPortal() {
     </AccessGate>
   );
 }
-
