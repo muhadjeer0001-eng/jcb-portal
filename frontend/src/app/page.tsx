@@ -137,7 +137,7 @@ export default function JcbPortal() {
                 +7 (902) 865-67-19
               </a>
               <a href="mailto:traktor-jcb@mail.ru" className="text-slate-500 flex items-center gap-1">
-                <Mail className="w-3 h-3 text-slate-400" />
+                <Mail className="w-3 h-3 text-slate-500" />
                 traktor-jcb@mail.ru
               </a>
             </div>
@@ -150,7 +150,7 @@ export default function JcbPortal() {
                 <FileSpreadsheet className="w-3.5 h-3.5" /> Fast Price
               </button>
               <button onClick={() => setTab("quiz")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-                <Trophy className="w-3.5 h-3.5 text-amber-500" /> Викторина −100 ₽
+                <Trophy className="w-3.5 h-3.5 text-amber-500" /> Викторина +100 ₽
               </button>
               {isAdminMode && (
                 <button onClick={() => setTab("admin")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
@@ -168,7 +168,7 @@ export default function JcbPortal() {
                   className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900 bg-cover bg-center transition-all duration-700"
                   style={{ backgroundImage: `url(${BG_BANNERS[bgIndex]})` }}
                 >
-                  <div className="bg-slate-950/60 backdrop-blur-[1px] p-5 sm:p-8">
+                  <div className="bg-slate-950/60 backdrop-blur-[1px] p-5 sm:px-8 sm:py-16 min-h-[220px] sm:min-h-[340px] flex flex-col justify-center">
                     <h1 className="text-lg sm:text-2xl font-bold text-white mb-1.5">
                       Поиск запчастей JCB по артикулу, кроссу или названию
                     </h1>
