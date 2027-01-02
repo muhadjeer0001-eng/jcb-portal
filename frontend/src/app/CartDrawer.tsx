@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Trash2, Copy, Check, Phone, Mail } from "lucide-react";
+import { Trash2, Copy, Check, Phone, Mail, Plus, Minus } from "lucide-react";
 
 export interface CartItem {
   id: number;
@@ -15,6 +15,8 @@ interface CartDrawerProps {
   open: boolean;
   onClose: () => void;
   cart: CartItem[];
+  onIncrease: (item: CartItem) => void;
+  onDecrease: (id: number) => void;
   onRemove: (id: number) => void;
   onClearCart: () => void;
   discountUnlocked?: boolean;
@@ -24,6 +26,8 @@ export default function CartDrawer({
   open,
   onClose,
   cart,
+  onIncrease,
+  onDecrease,
   onRemove,
   onClearCart,
   discountUnlocked = false,
@@ -37,16 +41,17 @@ export default function CartDrawer({
   const totalSum = rawSum - discount;
 
   const formatOrderText = () => {
-    const lines = ["Здравствуйте! Интересуют запчасти JCB из каталога:\n"];
+    const lines = ["zmb-01", "----", ""];
     cart.forEach((item, idx) => {
       lines.push(
-        `${idx + 1}. ${item.article_raw} — ${item.name} (${item.qty} шт. × ${item.price.toLocaleString("ru-RU")} ₽)`
+        `${idx + 1}) ${item.article_raw}=${item.price} ₽*${item.qty}шт - ${item.name}`
       );
     });
+    lines.push("");
     if (discount > 0) {
-      lines.push(`\nПромокод викторины: JCB100 (−${discount} ₽)`);
+      lines.push(`Скидка JCB100: −${discount} ₽`);
     }
-    lines.push(`Ориентировочная сумма: ${totalSum.toLocaleString("ru-RU")} ₽`);
+    lines.push(`Сумма: ${totalSum.toLocaleString("ru-RU")} ₽`);
     return lines.join("\n");
   };
 
@@ -75,21 +80,41 @@ export default function CartDrawer({
             cart.map((item) => (
               <div
                 key={item.id}
-                className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex justify-between gap-3"
+                className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col gap-2"
               >
-                <div>
-                  <div className="font-mono text-xs text-amber-600 font-bold">{item.article_raw}</div>
-                  <div className="text-sm font-medium text-slate-900">{item.name}</div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    {item.qty} шт. × {item.price.toLocaleString("ru-RU")} ₽
+                <div className="flex justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-xs text-amber-600 font-bold">{item.article_raw}</div>
+                    <div className="text-sm font-medium text-slate-900">{item.name}</div>
+                  </div>
+                  <button
+                    onClick={() => onRemove(item.id)}
+                    className="text-slate-400 hover:text-red-500 p-1 self-start"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between pt-1 border-t border-slate-200/70">
+                  <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5">
+                    <button
+                      onClick={() => onDecrease(item.id)}
+                      className="hover:bg-amber-400 text-slate-800 w-6 h-6 rounded flex items-center justify-center transition"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="font-bold text-xs min-w-[24px] text-center">{item.qty} шт.</span>
+                    <button
+                      onClick={() => onIncrease(item)}
+                      className="bg-amber-400 hover:bg-amber-300 text-slate-950 w-6 h-6 rounded flex items-center justify-center transition"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="font-bold text-sm text-slate-900">
+                    {(item.price * item.qty).toLocaleString("ru-RU")} ₽
                   </div>
                 </div>
-                <button
-                  onClick={() => onRemove(item.id)}
-                  className="text-slate-400 hover:text-red-500 p-1"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
             ))
           )}
@@ -104,7 +129,7 @@ export default function CartDrawer({
               </div>
             )}
             <div className="flex justify-between text-base font-bold">
-              <span>Итого (справочно):</span>
+              <span>Сумма:</span>
               <span className="text-amber-600">{totalSum.toLocaleString("ru-RU")} ₽</span>
             </div>
 
@@ -113,11 +138,11 @@ export default function CartDrawer({
               className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copied ? "Список скопирован!" : "Скопировать список для отправки"}
+              {copied ? "Список скопирован!" : "Скопировать список"}
             </button>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1.5">
-              <div className="font-semibold text-slate-800">Для уточнения наличия свяжитесь с нами:</div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1">
+              <div className="font-semibold text-slate-800">Контакты для связи:</div>
               <a href="tel:+79028656719" className="flex items-center gap-1.5 font-bold text-slate-900 hover:text-amber-600">
                 <Phone className="w-3.5 h-3.5 text-amber-500" /> +7 (902) 865-67-19
               </a>
