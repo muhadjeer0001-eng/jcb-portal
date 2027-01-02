@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
-import { Download, Copy, Share2, Check } from "lucide-react";
+import { Download, Copy, Share2, Check, Trash2 } from "lucide-react";
 
 export interface Part {
   id: number;
@@ -43,6 +43,29 @@ export default function FastPriceTab({ apiUrl, onAddToCart }: FastPriceTabProps)
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    const savedText = localStorage.getItem("jcb_fastprice_text");
+    const savedRes = localStorage.getItem("jcb_fastprice_results");
+    if (savedText) setBulkText(savedText);
+    if (savedRes) {
+      try {
+        setBulkResults(JSON.parse(savedRes));
+      } catch {}
+    }
+  }, []);
+
+  const handleTextChange = (val: string) => {
+    setBulkText(val);
+    localStorage.setItem("jcb_fastprice_text", val);
+  };
+
+  const handleClear = () => {
+    setBulkText("");
+    setBulkResults([]);
+    localStorage.removeItem("jcb_fastprice_text");
+    localStorage.removeItem("jcb_fastprice_results");
+  };
+
   const handleFastPrice = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length === 0) return;
@@ -59,6 +82,7 @@ export default function FastPriceTab({ apiUrl, onAddToCart }: FastPriceTabProps)
       }
     }
     setBulkResults(results);
+    localStorage.setItem("jcb_fastprice_results", JSON.stringify(results));
     setLoading(false);
   };
 
@@ -68,12 +92,15 @@ export default function FastPriceTab({ apiUrl, onAddToCart }: FastPriceTabProps)
   );
 
   const formatShareText = () => {
-    const rows = bulkResults.map((r, i) => {
-      if (!r.part) return `${i + 1}. ${r.input} — Не найдено`;
-      const rowSum = r.part.price * r.qty;
-      return `${i + 1}. ${r.part.article_raw} | ${r.part.name} — ${r.qty} шт. × ${r.part.price.toLocaleString("ru-RU")} ₽ = ${rowSum.toLocaleString("ru-RU")} ₽`;
+    const rows = ["zmb-01", "----", ""];
+    bulkResults.forEach((r, i) => {
+      if (!r.part) {
+        rows.push(`${i + 1}) ${r.input} — Не найдено`);
+      } else {
+        rows.push(`${i + 1}) ${r.part.article_raw}=${r.part.price} ₽*${r.qty}шт - ${r.part.name}`);
+      }
     });
-    rows.push(`\nИтого: ${grandTotal.toLocaleString("ru-RU")} ₽`);
+    rows.push("", `Сумма: ${grandTotal.toLocaleString("ru-RU")} ₽`);
     return rows.join("\n");
   };
 
@@ -121,14 +148,24 @@ export default function FastPriceTab({ apiUrl, onAddToCart }: FastPriceTabProps)
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-4 pb-8">
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <h2 className="text-lg sm:text-xl font-bold mb-1.5">Fast Price — массовая процентовка списком</h2>
+        <div className="flex items-start justify-between gap-2 mb-1.5">
+          <h2 className="text-lg sm:text-xl font-bold">Fast Price — массовая процентовка списком</h2>
+          {(bulkText || bulkResults.length > 0) && (
+            <button
+              onClick={handleClear}
+              className="text-xs text-slate-400 hover:text-red-500 inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Очистить
+            </button>
+          )}
+        </div>
         <p className="text-slate-500 text-xs sm:text-sm mb-4">
           Вставьте список артикулов (каждый с новой строки). Можно указывать количество, например: <span className="font-mono text-slate-700">320/08530-2шт</span> или <span className="font-mono text-slate-700">320/08564 4 шт</span>.
         </p>
         <textarea
           rows={6}
           value={bulkText}
-          onChange={(e) => setBulkText(e.target.value)}
+          onChange={(e) => handleTextChange(e.target.value)}
           placeholder={"320/08530-2шт\n320/08564\n320/08628 3 шт"}
           className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 sm:p-4 font-mono text-sm mb-4 focus:outline-none focus:bg-white focus:border-amber-400"
         />
@@ -188,7 +225,7 @@ export default function FastPriceTab({ apiUrl, onAddToCart }: FastPriceTabProps)
 
             <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="text-base sm:text-lg font-bold text-slate-900">
-                Общая сумма расчёта:{" "}
+                Сумма:{" "}
                 <span className="text-amber-600 text-xl">{grandTotal.toLocaleString("ru-RU")} ₽</span>
               </div>
 

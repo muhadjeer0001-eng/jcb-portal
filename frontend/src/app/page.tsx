@@ -400,11 +400,13 @@ export default function JcbPortal() {
           open={cartOpen}
           onClose={() => setCartOpen(false)}
           cart={cart}
+          onIncrease={(item) => addToCart({ ...item, article_clean: "", cross_raw: "" }, 1)}
+          onDecrease={(id) => decreaseFromCart(id)}
           onRemove={(id) => setCart(cart.filter((c) => c.id !== id))}
           onClearCart={() => setCart([])}
           discountUnlocked={discountUnlocked}
         />
-      </div>
+              </div>
     </AccessGate>
   );
 }
