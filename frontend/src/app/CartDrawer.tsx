@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Trash2, CheckCircle2 } from "lucide-react";
+import { Trash2, Copy, Check, Phone, Mail } from "lucide-react";
 
 export interface CartItem {
   id: number;
@@ -17,7 +17,6 @@ interface CartDrawerProps {
   cart: CartItem[];
   onRemove: (id: number) => void;
   onClearCart: () => void;
-  apiUrl: string;
   discountUnlocked?: boolean;
 }
 
@@ -27,14 +26,9 @@ export default function CartDrawer({
   cart,
   onRemove,
   onClearCart,
-  apiUrl,
   discountUnlocked = false,
 }: CartDrawerProps) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [comment, setComment] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (!open) return null;
 
@@ -42,61 +36,41 @@ export default function CartDrawer({
   const discount = discountUnlocked && rawSum > 100 ? 100 : 0;
   const totalSum = rawSum - discount;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!phone.trim()) return;
-    setSending(true);
-    try {
-      await fetch(`${apiUrl}/api/order`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customer_name: name || "Без имени",
-          phone,
-          comment,
-          discount,
-          total: totalSum,
-          items: cart.map((c) => ({
-            article_raw: c.article_raw,
-            name: c.name,
-            price: c.price,
-            qty: c.qty,
-          })),
-        }),
-      });
-      setSent(true);
-      onClearCart();
-    } catch {
-      alert("Ошибка отправки. Попробуйте ещё раз.");
+  const formatOrderText = () => {
+    const lines = ["Здравствуйте! Интересуют запчасти JCB из каталога:\n"];
+    cart.forEach((item, idx) => {
+      lines.push(
+        `${idx + 1}. ${item.article_raw} — ${item.name} (${item.qty} шт. × ${item.price.toLocaleString("ru-RU")} ₽)`
+      );
+    });
+    if (discount > 0) {
+      lines.push(`\nПромокод викторины: JCB100 (−${discount} ₽)`);
     }
-    setSending(false);
+    lines.push(`Ориентировочная сумма: ${totalSum.toLocaleString("ru-RU")} ₽`);
+    return lines.join("\n");
+  };
+
+  const handleCopyOrder = async () => {
+    await navigator.clipboard.writeText(formatOrderText());
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex justify-end">
       <div className="bg-white text-slate-900 w-full max-w-md h-full p-4 sm:p-6 flex flex-col border-l border-slate-200 shadow-2xl">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-          <h3 className="text-lg font-bold">Корзина заказа</h3>
-          <button
-            onClick={() => {
-              setSent(false);
-              onClose();
-            }}
-            className="text-slate-400 hover:text-slate-800 text-sm"
-          >
+          <h3 className="text-lg font-bold">Блокнот / Подборка запчастей</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-800 text-sm">
             Закрыть
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto py-3 space-y-2.5">
-          {sent ? (
-            <div className="p-6 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-center my-8">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-              <div className="font-bold text-base mb-1">Заявка отправлена!</div>
-              <p className="text-xs text-emerald-700">Менеджер свяжется с вами в ближайшее время.</p>
-            </div>
-          ) : cart.length === 0 ? (
-            <p className="text-slate-400 text-center py-10">Корзина пока пуста</p>
+          {cart.length === 0 ? (
+            <p className="text-slate-400 text-center py-10 text-sm">
+              Список пуст. Добавьте нужные детали из каталога для расчёта.
+            </p>
           ) : (
             cart.map((item) => (
               <div
@@ -121,50 +95,44 @@ export default function CartDrawer({
           )}
         </div>
 
-        {cart.length > 0 && !sent && (
-          <form onSubmit={handleSubmit} className="pt-3 border-t border-slate-200 space-y-2.5">
-            <input
-              type="text"
-              placeholder="Ваше имя или организация"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
-            />
-            <input
-              type="tel"
-              required
-              placeholder="Телефон для связи *"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
-            />
-            <input
-              type="text"
-              placeholder="Комментарий или VIN техники (необязательно)"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
-            />
-
+        {cart.length > 0 && (
+          <div className="pt-3 border-t border-slate-200 space-y-3">
             {discount > 0 && (
-              <div className="flex justify-between text-xs text-emerald-600 font-semibold pt-1">
-                <span>Скидка за викторину JCB:</span>
+              <div className="flex justify-between text-xs text-emerald-600 font-semibold">
+                <span>Бонус за викторину JCB (код JCB100):</span>
                 <span>−{discount} ₽</span>
               </div>
             )}
-            <div className="flex justify-between text-base font-bold pt-1">
-              <span>Итого:</span>
+            <div className="flex justify-between text-base font-bold">
+              <span>Итого (справочно):</span>
               <span className="text-amber-600">{totalSum.toLocaleString("ru-RU")} ₽</span>
             </div>
 
             <button
-              type="submit"
-              disabled={sending}
-              className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition"
+              onClick={handleCopyOrder}
+              className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition"
             >
-              {sending ? "Отправка..." : "Отправить заказ"}
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? "Список скопирован!" : "Скопировать список для отправки"}
             </button>
-          </form>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1.5">
+              <div className="font-semibold text-slate-800">Для уточнения наличия свяжитесь с нами:</div>
+              <a href="tel:+79028656719" className="flex items-center gap-1.5 font-bold text-slate-900 hover:text-amber-600">
+                <Phone className="w-3.5 h-3.5 text-amber-500" /> +7 (902) 865-67-19
+              </a>
+              <a href="mailto:traktor-jcb@mail.ru" className="flex items-center gap-1.5 text-slate-700 hover:text-slate-950">
+                <Mail className="w-3.5 h-3.5 text-slate-400" /> traktor-jcb@mail.ru
+              </a>
+            </div>
+
+            <button
+              onClick={onClearCart}
+              className="w-full text-center text-xs text-slate-400 hover:text-red-500 py-1"
+            >
+              Очистить список
+            </button>
+          </div>
         )}
       </div>
     </div>

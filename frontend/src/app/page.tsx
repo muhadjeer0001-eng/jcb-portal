@@ -250,16 +250,29 @@ export default function JcbPortal() {
           )}
         </div>
 
+                <footer className="max-w-5xl mx-auto px-3 sm:px-4 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <div className="font-semibold text-slate-700 mb-0.5">JCB PARTS PORTAL — Информационный справочник запчастей</div>
+            <div>
+              Вся информация на сайте носит исключительно справочно-информационный характер и не является публичной офертой (ст. 437 ГК РФ). Сайт не осуществляет сбор персональных данных и приём онлайн-оплат.
+            </div>
+          </div>
+          <div className="whitespace-nowrap text-right">
+            <a href="tel:+79028656719" className="block font-bold text-slate-800 hover:text-amber-600">+7 (902) 865-67-19</a>
+            <a href="mailto:traktor-jcb@mail.ru" className="block text-slate-500 hover:text-slate-800">traktor-jcb@mail.ru</a>
+          </div>
+        </footer>
+
         <CartDrawer
           open={cartOpen}
           onClose={() => setCartOpen(false)}
           cart={cart}
           onRemove={(id) => setCart(cart.filter((c) => c.id !== id))}
           onClearCart={() => setCart([])}
-          apiUrl={API_URL}
           discountUnlocked={discountUnlocked}
         />
       </div>
     </AccessGate>
   );
 }
+
