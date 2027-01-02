@@ -55,8 +55,12 @@ export default function JcbPortal() {
   };
 
   useEffect(() => {
-    fetchParts("");
-  }, []);
+    const timer = setTimeout(() => {
+      fetchParts(query);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

@@ -75,24 +75,63 @@ def import_excel_file(filepath: str) -> int:
     conn.close()
     return count
 
+ENG_TO_RUS = str.maketrans(
+    "qwertyuiop[]asdfghjkl;'zxcvbnm,.`QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>~",
+    "йцукенгшщзхъфывапролджэячсмитьбюёЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮЁ"
+)
+
 @app.get("/api/parts")
 def search_parts(q: str = ""):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     c = conn.cursor()
 
-    q_clean = clean_art(q)
-    if not q_clean:
+    raw_q = q.strip()
+    if not raw_q:
         rows = c.execute("SELECT * FROM parts LIMIT 50").fetchall()
-    else:
-        like_q = f"%{q_clean}%"
-        rows = c.execute(
-            "SELECT * FROM parts WHERE article_clean LIKE ? OR cross_clean LIKE ? OR UPPER(name) LIKE ? LIMIT 50",
-            (like_q, like_q, f"%{q.upper()}%"),
-        ).fetchall()
+        conn.close()
+        return [dict(r) for r in rows]
 
+    # Переводим на случай если клиент набрал запрос в английской раскладке
+    rus_q = raw_q.translate(ENG_TO_RUS)
+    q_clean = clean_art(raw_q)
+    rus_clean = clean_art(rus_q)
+
+    # Разбиваем запрос на отдельные слова (например: "фильтр масл" -> ["ФИЛЬТР", "МАСЛ"])
+    words_orig = [w.upper() for w in raw_q.split() if len(w) >= 2]
+    words_rus = [w.upper() for w in rus_q.split() if len(w) >= 2]
+
+    # Ищем по точному совпадению артикула/кросса ИЛИ по всем словам в названии
+    all_rows = c.execute("SELECT * FROM parts").fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+
+    matched = []
+    for r in all_rows:
+        art = r["article_clean"] or ""
+        cross = r["cross_clean"] or ""
+        name_up = (r["name"] or "").upper()
+
+        # 1. Приоритет: точное совпадение артикула в начале
+        if q_clean and (art.startswith(q_clean) or rus_clean and art.startswith(rus_clean)):
+            matched.append((0, dict(r)))
+            continue
+
+        # 2. Совпадение по артикулу или заменяющим артикулам
+        if (q_clean and (q_clean in art or q_clean in cross)) or (rus_clean and (rus_clean in art or rus_clean in cross)):
+            matched.append((1, dict(r)))
+            continue
+
+        # 3. Умный поиск по словам в названии (учитывает любой порядок слов и раскладку)
+        if words_orig and all(w in name_up for w in words_orig):
+            matched.append((2, dict(r)))
+            continue
+        if words_rus and all(w in name_up for w in words_rus):
+            matched.append((2, dict(r)))
+            continue
+
+    # Сортируем: сначала точные артикулы, потом замены, потом совпадения по названию
+    matched.sort(key=lambda x: x[0])
+    return [item[1] for item in matched[:150]]
 
 @app.post("/api/upload")
 async def upload_price(file: UploadFile = File(...)):
