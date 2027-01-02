@@ -1,8 +1,17 @@
+import os
 import re
+import base64
 import sqlite3
 import openpyxl
-from fastapi import FastAPI, UploadFile, File
+import requests
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+# Пароль администратора берётся из настроек Render (или запасной по умолчанию)
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "SuperAdmin2027")
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+GITHUB_REPO = "muhadjeer0001-eng/jcb-portal"
+GITHUB_DB_PATH = "backend/jcb_parts.db"
 
 app = FastAPI()
 
@@ -40,10 +49,36 @@ def init_db():
 
 init_db()
 
+def sync_db_to_github():
+    if not GITHUB_TOKEN:
+        return "Локально обновлено (GITHUB_TOKEN не задан)"
+    api_url = f"https://github.com{GITHUB_REPO}/contents/{GITHUB_DB_PATH}"
+    headers = {
+        "Authorization": f"token {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+    # Узнаём текущий SHA файла в репозитории
+    get_res = requests.get(api_url, headers=headers, timeout=15)
+    sha = get_res.json().get("sha") if get_res.status_code == 200 else None
+
+    with open(DB_PATH, "rb") as f:
+        encoded = base64.b64encode(f.read()).decode("utf-8")
+
+    payload = {
+        "message": "Auto-update price database from admin panel",
+        "content": encoded,
+    }
+    if sha:
+        payload["sha"] = sha
+
+    put_res = requests.put(api_url, json=payload, headers=headers, timeout=30)
+    if put_res.status_code in (200, 201):
+        return "Сохранено в облаке навсегда!"
+    return f"Обновлено в памяти (ошибка GitHub: {put_res.status_code})"
+
 def import_excel_file(filepath: str) -> int:
     wb = openpyxl.load_workbook(filepath, data_only=True)
     sheet = wb.active
-
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("DELETE FROM parts")
@@ -61,7 +96,6 @@ def import_excel_file(filepath: str) -> int:
             price = 0.0
 
         art_clean = clean_art(art_raw)
-        # Собираем все очищенные кроссы в одну строку через пробел для быстрого поиска
         cross_list = [clean_art(x) for x in cross_raw.split(",") if clean_art(x)]
         cross_clean = " ".join(dict.fromkeys(cross_list))
 
@@ -92,16 +126,13 @@ def search_parts(q: str = ""):
         conn.close()
         return [dict(r) for r in rows]
 
-    # Переводим на случай если клиент набрал запрос в английской раскладке
     rus_q = raw_q.translate(ENG_TO_RUS)
     q_clean = clean_art(raw_q)
     rus_clean = clean_art(rus_q)
 
-    # Разбиваем запрос на отдельные слова (например: "фильтр масл" -> ["ФИЛЬТР", "МАСЛ"])
     words_orig = [w.upper() for w in raw_q.split() if len(w) >= 2]
     words_rus = [w.upper() for w in rus_q.split() if len(w) >= 2]
 
-    # Ищем по точному совпадению артикула/кросса ИЛИ по всем словам в названии
     all_rows = c.execute("SELECT * FROM parts").fetchall()
     conn.close()
 
@@ -111,17 +142,12 @@ def search_parts(q: str = ""):
         cross = r["cross_clean"] or ""
         name_up = (r["name"] or "").upper()
 
-        # 1. Приоритет: точное совпадение артикула в начале
-        if q_clean and (art.startswith(q_clean) or rus_clean and art.startswith(rus_clean)):
+        if q_clean and (art.startswith(q_clean) or (rus_clean and art.startswith(rus_clean))):
             matched.append((0, dict(r)))
             continue
-
-        # 2. Совпадение по артикулу или заменяющим артикулам
         if (q_clean and (q_clean in art or q_clean in cross)) or (rus_clean and (rus_clean in art or rus_clean in cross)):
             matched.append((1, dict(r)))
             continue
-
-        # 3. Умный поиск по словам в названии (учитывает любой порядок слов и раскладку)
         if words_orig and all(w in name_up for w in words_orig):
             matched.append((2, dict(r)))
             continue
@@ -129,19 +155,16 @@ def search_parts(q: str = ""):
             matched.append((2, dict(r)))
             continue
 
-    # Сортируем: сначала точные артикулы, потом замены, потом совпадения по названию
     matched.sort(key=lambda x: x[0])
     return [item[1] for item in matched[:150]]
 
 @app.post("/api/upload")
-async def upload_price(file: UploadFile = File(...)):
+async def upload_price(password: str = Form(...), file: UploadFile = File(...)):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=403, detail="Неверный пароль администратора")
     temp_path = "temp_upload.xlsx"
     with open(temp_path, "wb") as f:
         f.write(await file.read())
     total = import_excel_file(temp_path)
-    return {"status": "ok", "loaded": total}
-
-if __name__ == "__main__":
-    # При первом запуске автоматически загружаем ваш price.xlsx из корневой папки
-    total = import_excel_file("../price.xlsx")
-    print(f"Успешно загружено позиций из Excel: {total}")
+    sync_msg = sync_db_to_github()
+    return {"status": "ok", "loaded": total, "sync": sync_msg}

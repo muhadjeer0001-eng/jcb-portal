@@ -60,7 +60,7 @@ export default function JcbPortal() {
     }, 300);
     return () => clearTimeout(timer);
   }, [query]);
-  
+
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,12 +89,12 @@ export default function JcbPortal() {
       return;
     }
     const data = await res.json();
-    setUploadStatus(`Готово! Обновлено позиций: ${data.loaded}`);
+    setUploadStatus(`Готово! Загружено: ${data.loaded}. ${data.sync || ""}`);
     fetchParts("");
   };
 
   return (
-    <AccessGate>
+    <AccessGate onAdminUnlock={() => setIsAdminMode(true)}>
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
         <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-20">
           <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:h-16 flex flex-wrap items-center justify-between gap-2">
@@ -137,22 +137,23 @@ export default function JcbPortal() {
               </a>
             </div>
 
-            <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1.5 overflow-x-auto pt-0.5 sm:pt-0">
-              <button onClick={() => setTab("catalog")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-                Каталог и поиск
-              </button>
-              <button onClick={() => setTab("fastprice")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "fastprice" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-                <FileSpreadsheet className="w-4 h-4" /> Fast Price
-              </button>
-              <button onClick={() => setTab("quiz")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-                <Trophy className="w-4 h-4 text-amber-500" /> Викторина −100 ₽
-              </button>
-              {isAdminMode && (
-                <button onClick={() => setTab("admin")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
-                  <Upload className="w-4 h-4" /> Обновить прайс
-                </button>
-              )}
-            </nav>
+         <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1 overflow-x-auto pt-0.5 sm:pt-0">
+           <button onClick={() => setTab("catalog")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+             Каталог и поиск
+           </button>
+           <button onClick={() => setTab("fastprice")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "fastprice" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+             <FileSpreadsheet className="w-3.5 h-3.5" /> Fast Price
+           </button>
+           <button onClick={() => setTab("quiz")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "quiz" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+             <Trophy className="w-3.5 h-3.5 text-amber-500" /> Викторина −100 ₽
+           </button>
+           {isAdminMode && (
+             <button onClick={() => setTab("admin")} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition ${tab === "admin" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
+               <Upload className="w-3.5 h-3.5" /> Обновить прайс
+             </button>
+           )}
+         </nav>
+
           </div>
         </header>
         <div className="pt-3 sm:pt-4">

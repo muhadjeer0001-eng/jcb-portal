@@ -3,28 +3,43 @@
 import React, { useState, useEffect } from "react";
 import { Lock } from "lucide-react";
 
-// === ВАШ СЕКРЕТНЫЙ КОД ДОСТУПА ДЛЯ КЛИЕНТОВ ===
-const SECRET_CODE = "JCB7770113";
-// ==============================================
+// === НАСТРОЙТЕ ВАШИ КОДЫ ДОСТУПА ===
+const CLIENT_CODE = "JCB2027zmb";   // Код для ваших клиентов
+const ADMIN_CODE = "SuperAdmin7636a";   // Ваш личный код (открывает кнопку загрузки прайса)
+// ====================================
 
-export default function AccessGate({ children }: { children: React.ReactNode }) {
+interface AccessGateProps {
+  children: React.ReactNode;
+  onAdminUnlock?: () => void;
+}
+
+export default function AccessGate({ children, onAdminUnlock }: AccessGateProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [checked, setChecked] = useState(false);
   const [inputCode, setInputCode] = useState("");
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("jcb_portal_access");
-    if (saved === SECRET_CODE) {
+    const savedRole = localStorage.getItem("jcb_portal_role");
+    if (savedRole === "admin") {
+      setUnlocked(true);
+      onAdminUnlock?.();
+    } else if (savedRole === "client") {
       setUnlocked(true);
     }
     setChecked(true);
-  }, []);
+  }, [onAdminUnlock]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (inputCode.trim() === SECRET_CODE) {
-      localStorage.setItem("jcb_portal_access", SECRET_CODE);
+    const val = inputCode.trim();
+    if (val === ADMIN_CODE) {
+      localStorage.setItem("jcb_portal_role", "admin");
+      setUnlocked(true);
+      onAdminUnlock?.();
+      setError(false);
+    } else if (val === CLIENT_CODE) {
+      localStorage.setItem("jcb_portal_role", "client");
       setUnlocked(true);
       setError(false);
     } else {
@@ -46,7 +61,7 @@ export default function AccessGate({ children }: { children: React.ReactNode }) 
             <span className="font-bold text-slate-900">PARTS PORTAL</span>
           </div>
           <p className="text-slate-500 text-xs sm:text-sm mb-5">
-            Закрытый B2B-портал. Введите код доступа, полученный у менеджера.
+            Закрытый информационный портал. Введите код доступа.
           </p>
           <form onSubmit={handleSubmit} className="space-y-3">
             <input
