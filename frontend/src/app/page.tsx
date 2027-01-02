@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Search, ShoppingCart, Upload, FileSpreadsheet, Plus, CheckCircle2, Trophy } from "lucide-react";
+import { Search, ShoppingCart, Upload, FileSpreadsheet, Plus, CheckCircle2, Trophy, Phone, Mail } from "lucide-react";
 import BannerSlider from "./BannerSlider";
 import CartDrawer, { CartItem } from "./CartDrawer";
 import JcbQuiz from "./JcbQuiz";
@@ -34,7 +34,6 @@ export default function JcbPortal() {
     typeof window !== "undefined" && window.location.hostname === "localhost"
       ? ["http://127.0.0.1", "8000"].join(":")
       : "https://jcb-backend-yzou" + ".onrender.com";
-
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -94,23 +93,47 @@ export default function JcbPortal() {
     <AccessGate>
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
         <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-20">
-          <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:h-14 flex flex-wrap items-center justify-between gap-2">
+          <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:h-16 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 sm:gap-2.5 cursor-pointer" onClick={() => setTab("catalog")}>
               <div className="bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded text-base tracking-tight shadow-xs">JCB</div>
               <span className="font-bold text-sm sm:text-base tracking-wide text-slate-900">PARTS PORTAL</span>
             </div>
 
-            <button onClick={() => setCartOpen(true)} className="sm:order-3 relative bg-slate-100 hover:bg-amber-400 text-slate-800 hover:text-slate-950 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-semibold transition">
-              <ShoppingCart className="w-4 h-4 text-amber-500" />
-              <span>Корзина</span>
-              {cart.length > 0 && (
-                <span className="bg-amber-400 text-slate-950 text-xs font-bold px-1.5 py-0.5 rounded-full">
-                  {cart.reduce((s, i) => s + i.qty, 0)}
-                </span>
-              )}
-            </button>
+            <div className="sm:order-3 flex items-center gap-3 sm:gap-4">
+              <div className="hidden md:flex flex-col items-end text-xs leading-tight">
+                <a href="tel:+79028656719" className="font-bold text-slate-900 hover:text-amber-600 flex items-center gap-1.5 transition">
+                  <Phone className="w-3.5 h-3.5 text-amber-500" />
+                  +7 (902) 865-67-19
+                </a>
+                <a href="mailto:traktor-jcb@mail.ru" className="text-slate-500 hover:text-slate-800 flex items-center gap-1.5 transition mt-0.5">
+                  <Mail className="w-3 h-3 text-slate-400" />
+                  traktor-jcb@mail.ru
+                </a>
+              </div>
 
-            <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1.5 overflow-x-auto pt-1 sm:pt-0">
+              <button onClick={() => setCartOpen(true)} className="relative bg-slate-100 hover:bg-amber-400 text-slate-800 hover:text-slate-950 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-semibold transition">
+                <ShoppingCart className="w-4 h-4 text-amber-500" />
+                <span>Корзина</span>
+                {cart.length > 0 && (
+                  <span className="bg-amber-400 text-slate-950 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                    {cart.reduce((s, i) => s + i.qty, 0)}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="w-full md:hidden flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
+              <a href="tel:+79028656719" className="font-bold text-slate-900 flex items-center gap-1">
+                <Phone className="w-3 h-3 text-amber-500" />
+                +7 (902) 865-67-19
+              </a>
+              <a href="mailto:traktor-jcb@mail.ru" className="text-slate-500 flex items-center gap-1">
+                <Mail className="w-3 h-3 text-slate-400" />
+                traktor-jcb@mail.ru
+              </a>
+            </div>
+
+            <nav className="w-full sm:w-auto sm:order-2 flex items-center gap-1.5 overflow-x-auto pt-0.5 sm:pt-0">
               <button onClick={() => setTab("catalog")} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition ${tab === "catalog" ? "bg-amber-400 text-slate-950 shadow-xs" : "hover:bg-slate-100 text-slate-600"}`}>
                 Каталог и поиск
               </button>
